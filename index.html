@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Без памяти</title>
+  <!-- Облачные сохранения доступны и в обычном браузере (cookie-игрок), не только в Telegram -->
+  <script>window.POACHER_SERVER_SAVE = true;</script>
+
+  <!-- SDK со своего домена: telegram.org в РФ часто недоступен, и тогда мини-апп
+       остаётся без initData, fullscreen и настроек свайпов. Внешний - только запасной. -->
+  <script src="vendor/telegram-web-app.js?v=1"></script>
+  <script>
+    if (!(window.Telegram && window.Telegram.WebApp)) {
+      var tgSdk = document.createElement('script');
+      tgSdk.src = 'https://telegram.org/js/telegram-web-app.js';
+      tgSdk.async = true;
+      document.head.appendChild(tgSdk);
+    }
+  </script>
+  <!-- Диагностика запуска: срабатывает даже если внешние скрипты не загрузились -->
+  <script>
+    (function () {
+      try {
+        var tg = window.Telegram && window.Telegram.WebApp;
+        fetch('/api/diag', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            platform: (tg && tg.platform) || 'none',
+            version: (tg && tg.version) || '',
+            fullscreen: !!(tg && tg.isFullscreen),
+            canFullscreen: !!(tg && tg.requestFullscreen),
+            viewport: window.innerHeight || 0,
+            stable: (tg && tg.viewportStableHeight) || 0,
+            safe: (tg && tg.safeAreaInset) || null,
+            ua: (navigator.userAgent || '').slice(0, 120),
+            href: location.href.slice(0, 160),
+            src: 'inline',
+            initLen: (tg && tg.initData ? tg.initData.length : 0)
+          }),
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) { /* пусто */ }
+    })();
+  </script>
+  <!-- Было ли сохранение ДО инициализации state.js: от этого зависит надпись на кнопке -->
+  <script>
+    (function () {
+      try { window.__poacherHadSave = !!localStorage.getItem('poacher_game_save'); }
+      catch (e) { window.__poacherHadSave = false; }
+    })();
+  </script>
+  <!-- Подключаем таблицу стилей -->
+  <link rel="stylesheet" href="style.css?v=210">
+  <!-- Новая кожа интерфейса по UI-киту (не затрагивает поле три-в-ряд) -->
+  <link rel="stylesheet" href="ui_skin.css?v=64">
+  <!-- Плашка HUD матч-3, панель супербустеров и зелёное нажатие кнопок -->
+  <link rel="stylesheet" href="m3_skin_v2.css?v=campaign-15">
+  <link rel="stylesheet" href="atlas.css?v=1">
+  <link rel="stylesheet" href="prelevel.css?v=4">
+  <link rel="stylesheet" href="tg_safe.css?v=8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@600;700;800;900&family=Rubik:wght@400;600;800&family=Russo+One&display=swap" rel="stylesheet">
+</head>
+<body class="in-menu">
+
+  <!-- Всплывающие уведомления (Toast) -->
+  <div id="toast" class="toast-notification"></div>
+
+  <!-- ==================== ГЛОБАЛЬНЫЙ HUD (ВЕРХНЯЯ ПАНЕЛЬ) ==================== -->
+  <header class="global-hud">
+    <div class="hud-item lives-stat" id="btnLivesPanel" title="Жизни (попытки уровней) — нажмите">
+      <span class="hud-icon">❤️</span>
+      <span class="hud-val" id="hudLives">5/5</span>
+    </div>
+    <div class="hud-item stars-stat">
+      <span class="hud-icon">⭐</span>
+      <span class="hud-val" id="hudStars">0</span>
+    </div>
+    <div class="hud-item silver-stat" id="btnSilver" title="Серебро — единая валюта: апгрейды у Михалыча, лавка Жоры">
+      <span class="hud-icon">🪙</span>
+      <span class="hud-val" id="hudSilver">0 г</span>
+    </div>
+    <div class="hud-item rep-stat" title="Репутация: как к Паше относятся люди и подполье">
+      <span class="hud-icon">👑</span>
+      <span class="hud-val" id="hudRep">10</span>
+    </div>
+  </header>
+
+<!-- ==================== ЭКРАН 0: ГЛАВНОЕ МЕНЮ ==================== -->
+  <main id="screenMenu" class="game-screen menu-screen">
+    <div class="menu-bg" aria-hidden="true"></div>
+    <div class="menu-vignette" aria-hidden="true"></div>
+
+    <div class="menu-inner">
+      <div class="menu-logo">
+        <h1 class="menu-title">БЕЗ ПАМЯТИ</h1>
+        <div class="menu-tags" aria-hidden="true">
+          <span>📖 сюжет</span><span>🧩 три в ряд</span><span>🗺 карта</span>
+        </div>
+      </div>
+
+      <div class="menu-stats" id="menuStats">
+        <div class="menu-stat"><span class="menu-stat-ico">🏆</span><span class="menu-stat-val" id="menuStatLevel">Ур. 1</span><span class="menu-stat-cap">уровень</span></div>
+        <div class="menu-stat"><span class="menu-stat-ico">⭐</span><span class="menu-stat-val" id="menuStatStars">0</span><span class="menu-stat-cap">звёзды</span></div>
+        <div class="menu-stat"><span class="menu-stat-ico">❤️</span><span class="menu-stat-val" id="menuStatLives">5/5</span><span class="menu-stat-cap">жизни</span></div>
+        <div class="menu-stat"><span class="menu-stat-ico">🪙</span><span class="menu-stat-val" id="menuStatCash">0 г</span><span class="menu-stat-cap">серебро, г</span></div>
+      </div>
+
+      <div class="menu-actions">
+        <button type="button" class="menu-play-btn" id="btnMenuPlay">
+          <span class="menu-play-arrow">▶</span>
+          <span class="menu-play-text">
+            <span class="menu-play-label" id="menuPlayLabel">Играть</span>
+            <span class="menu-play-sub" id="menuPlaySub">Спальня · уровень 1</span>
+          </span>
+        </button>
+        <button type="button" class="menu-secondary-btn" id="btnMenuSaves">Сохранения</button>
+        <button type="button" class="menu-secondary-btn" id="btnMenuSettings">Настройки</button>
+        <button type="button" class="menu-secondary-btn" id="btnMenuFeedback">Отзыв</button>
+      </div>
+
+      <div class="menu-note" id="menuNote">
+        <p class="menu-note-title">Уважаемые игроки!</p>
+        <p>Игра местами может подтормаживать. Чтобы этого избежать, отключите обучение в настройках.</p>
+        <p>К сожалению, в Телеграме нет возможности показать все механики и анимации, которые были сделаны в процессе разработки, но для теста они не критичны.</p>
+        <button type="button" class="menu-note-close" id="menuNoteClose">Понятно</button>
+      </div>
+      <div class="menu-footer">
+        <span>БЕЗ ПАМЯТИ</span>
+        <span>2026</span>
+      </div>
+    </div>
+
+    <!-- Отзыв: баг или идея -->
+    <div id="overlayFeedback" class="ui-overlay hidden">
+      <div class="ui-card feedback-card" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
+        <div class="fb-head">
+          <h2 id="fbTitle">Отзыв</h2>
+          <button type="button" class="saves-close" id="btnCloseFeedback" aria-label="Закрыть"></button>
+        </div>
+
+        <div class="fb-tabs" role="tablist">
+          <button type="button" class="fb-tab is-active" data-kind="bug" role="tab" aria-selected="true">🐞 Баг</button>
+          <button type="button" class="fb-tab" data-kind="idea" role="tab" aria-selected="false">💡 Идея</button>
+        </div>
+
+        <label class="fb-label" for="fbText">Что случилось или что улучшить</label>
+        <textarea id="fbText" class="fb-text" rows="5" maxlength="2000"
+          placeholder="Что случилось и на каком шаге? Чем подробнее, тем быстрее починим."></textarea>
+        <div class="fb-counter" id="fbCounter">0 / 2000</div>
+
+        <label class="fb-label" for="fbContact">Контакт для связи — необязательно</label>
+        <input id="fbContact" class="fb-input" type="text" maxlength="120" placeholder="@ник или почта">
+
+        <div class="fb-status" id="fbStatus" role="status" aria-live="polite"></div>
+
+        <button type="button" class="fb-send" id="fbSend">Отправить</button>
+        <p class="fb-note">Сообщение уйдёт разработчику в Telegram. Уровень и локация приложатся сами.</p>
+      </div>
+    </div>
+
+    <!-- Настройки -->
+    <div id="overlaySettings" class="ui-overlay hidden">
+      <div class="ui-card menu-settings-card">
+        <h2>Настройки</h2>
+
+        <div class="menu-set-row">
+          <div class="menu-set-info">
+            <span class="menu-set-title">Звук</span>
+            <span class="menu-set-hint">Победные аккорды и клики</span>
+          </div>
+          <button type="button" class="menu-switch" id="btnToggleSfx" aria-pressed="true">Вкл</button>
+        </div>
+
+        <div class="menu-set-row">
+          <div class="menu-set-info">
+            <span class="menu-set-title">Полный экран</span>
+            <span class="menu-set-hint">Больше поля — меньше промахов</span>
+          </div>
+          <button type="button" class="menu-switch" id="btnToggleFullscreen" aria-pressed="false">Выкл</button>
+        </div>
+
+        <div class="menu-set-row">
+          <div class="menu-set-info">
+            <span class="menu-set-title">Обучающие подсказки</span>
+            <span class="menu-set-hint">Карточки перед главой и уроки на уровнях</span>
+          </div>
+          <button type="button" class="menu-switch" id="btnToggleTutorials" aria-pressed="true">Вкл</button>
+        </div>
+
+        <div class="menu-set-row">
+          <div class="menu-set-info">
+            <span class="menu-set-title">Как играть</span>
+            <span class="menu-set-hint">Короткое обучение: история, комнаты, уровни</span>
+          </div>
+          <button type="button" class="menu-switch" id="btnHowToPlay">Показать</button>
+        </div>
+
+        <div class="menu-set-row">
+          <div class="menu-set-info">
+            <span class="menu-set-title">Проверки сборки</span>
+            <span class="menu-set-hint">Технический отчёт: что в порядке, что проверить руками</span>
+          </div>
+          <button type="button" class="menu-switch" id="btnSelfChecksSettings">Открыть</button>
+        </div>
+
+        <div class="menu-set-row menu-set-danger">
+          <div class="menu-set-info">
+            <span class="menu-set-title">Новая игра</span>
+            <span class="menu-set-hint">Сбросить уровни, серебро, сюжет и концовки</span>
+          </div>
+          <button type="button" class="menu-reset-btn" id="btnResetProgress">Сбросить</button>
+        </div>
+
+        <p class="menu-build-line">БЕЗ ПАМЯТИ · 2026</p>
+        <button type="button" class="action-btn cancel-btn" id="btnCloseSettings">Закрыть</button>
+      </div>
+    </div>
+
+    <!-- Сохранения -->
+  </main>
+
+    <div id="overlaySaves" class="ui-overlay hidden">
+      <div class="ui-card saves-card" role="dialog" aria-modal="true" aria-labelledby="savesTitle">
+        <div class="saves-head">
+          <h2 id="savesTitle">Сохранения</h2>
+          <button type="button" class="saves-close" id="btnCloseSaves" aria-label="Закрыть"></button>
+        </div>
+
+        <div class="saves-modes">
+          <button type="button" class="saves-mode is-active" data-mode="load">Загрузить</button>
+          <button type="button" class="saves-mode" data-mode="save">Сохранить</button>
+        </div>
+
+        <div class="saves-list" id="savesList"></div>
+
+        <div class="saves-confirm hidden" id="savesConfirm">
+          <span class="saves-confirm-text" id="savesConfirmText"></span>
+          <span class="saves-confirm-actions">
+            <button type="button" id="btnSavesConfirmNo">Отмена</button>
+            <button type="button" id="btnSavesConfirmYes">Перезаписать</button>
+          </span>
+        </div>
+
+        <button type="button" class="saves-primary" id="btnSavesAction">Загрузить</button>
+      </div>
+    </div>
+
+
+<!-- ==================== ЭКРАН 1: УБЕЖИЩЕ (ИНТЕРАКТИВНЫЙ ХАБ) ==================== -->
+  <main id="screenHideout" class="game-screen hidden">
+    <!-- Шапка текущей комнаты -->
+    <div class="location-banner" id="hideoutRoomTitle">Комната: Жилой блок</div>
+    <div class="location-objective hidden" id="locationObjective"></div>
+    <!-- Указатель сюжета: куда идти, когда история ждёт в другой локации -->
+    <div class="room-actions">
+      <button type="button" class="story-goal-chip hidden" id="storyGoalChip"></button>
+      <details id="roomPassages" class="room-passages">
+        <summary>Проходы</summary>
+        <div id="roomPassageList" class="room-passage-list"></div>
+      </details>
+      <button type="button" class="room-control" id="btnRoomSaves" aria-label="Сохранения" title="Сохранения">Сейвы</button>
+      <button type="button" class="room-control" id="btnRoomMenu">Меню</button>
+    </div>
+    <!-- Интерактивный интерактивный вьюпорт комнаты -->
+    <div class="hideout-viewport" id="hideoutViewport">
+      <div class="room-content" id="roomContent">
+        <!-- Фоновый слой комнаты (меняется через JS) -->
+        <div class="room-background" id="roomBgLayer"></div>
+        <!-- Контейнер для динамических хотспотов (улучшения, переходы, предметы) -->
+        <div id="hotspotsContainer"></div>
+      </div>
+    </div>
+
+    <!-- Инвентарь игрока (Нижняя панель находок) -->
+    <div class="inventory-panel">
+      <span class="inv-title">Находки:</span>
+      <div class="inventory-slots" id="inventorySlots">
+        <!-- Сюда JS выводит собранные предметы -->
+      </div>
+    </div>
+
+    <!-- Нижняя панель: Дневник / Инвентарь / ИГРАТЬ / Карта / Задания -->
+    <footer class="screen-navigation nav-with-play nav-icons">
+      <button class="menu-btn icon-btn story-btn" id="btnOpenDiary" title="Дневник Паши">📓</button>
+      <button class="menu-btn icon-btn inv-btn" id="btnOpenInventory" title="Инвентарь">🎒</button>
+      <button class="menu-btn play-btn" id="btnPlayLevel" type="button" aria-label="Играть">
+        <span class="play-icon">▶</span>
+      </button>
+      <button class="menu-btn icon-btn hunt-btn" id="btnGoToMap" title="Карта">🗺</button>
+    </footer>
+  </main>
+
+  <!-- Карта района -->
+  <main id="screenMap" class="game-screen atlas-screen hidden">
+    <header class="atlas-header">
+      <button class="atlas-back" id="btnBackToHideout" type="button" aria-label="Вернуться в локацию">‹</button>
+      <div class="atlas-heading">
+        <h1>Карта района</h1>
+        <span id="atlasHeadingPlace"></span>
+      </div>
+      <button class="atlas-control atlas-locate" id="btnAtlasHere" type="button">Я здесь</button>
+    </header>
+
+    <div class="atlas-layout">
+      <section class="atlas-main" aria-label="Карта">
+        <div class="atlas-frame" id="atlasFrame">
+          <div class="atlas-surface" id="atlasSurface">
+            <svg class="atlas-roads" id="atlasRoads" viewBox="0 0 1086 1448" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="atlas-pins" id="atlasPins"></div>
+          </div>
+          <div class="atlas-compass" aria-hidden="true"><b>С</b><i></i></div>
+          <button class="atlas-control atlas-overview-btn" id="btnAtlasOverview" type="button" hidden>‹ Все районы</button>
+        </div>
+        <div class="atlas-map-key" aria-label="Условные обозначения">
+          <span><i class="key-here"></i> Здесь</span>
+          <span><i class="key-open"></i> Открыто</span>
+          <span><i class="key-closed"></i> Закрыто</span>
+        </div>
+      </section>
+
+      <aside class="atlas-side" aria-label="Выбранное место">
+        <div class="atlas-selection" id="atlasSelection" aria-live="polite">
+          <img id="atlasPreview" alt="" hidden>
+          <div class="atlas-place">
+            <div class="atlas-place-state" id="atlasPlaceState"></div>
+            <h2 id="atlasPlaceTitle"></h2>
+            <p id="atlasPlaceNote"></p>
+          </div>
+          <button class="atlas-enter" id="btnAtlasEnter" type="button" hidden>Перейти</button>
+        </div>
+
+        <nav class="atlas-footer" aria-label="Действия">
+          <details class="atlas-actions" id="atlasActions">
+            <summary class="atlas-control">Действия <span aria-hidden="true">▾</span></summary>
+            <div class="atlas-action-menu">
+              <button id="btnSafeOrders" type="button" title="Безопасные заказы">Заказы</button>
+              <button id="btnCutscenes" type="button" title="Постановочные сцены">Сцены</button>
+              <button id="btnMiniGames" type="button" title="Мини-игры">Мини-игры</button>
+              <button id="btnQuests" type="button" title="Задания">Задания</button>
+              <button id="btnHouseTablet" type="button" title="Ремонт дома">Дом</button>
+              <button id="btnEndings" type="button" title="Галерея концовок">Концовки</button>
+            </div>
+          </details>
+          <button class="atlas-play" id="btnPlayLevelMap" type="button">
+            <span class="atlas-play-icon" aria-hidden="true">▶</span>
+            <span>Играть</span>
+            <span id="playLevelLabelMap">Ур. 1</span>
+          </button>
+        </nav>
+      </aside>
+    </div>
+  </main>
+
+<!-- ==================== ЭКРАН 3: ТРИ В РЯД (ИГРОВОЕ ПОЛЕ) ==================== -->
+  <main id="screenMatch3" class="game-screen hidden">
+    <!-- HUD только игровой: пауза | цели | ходы (лобби-HUD скрыт body.in-match3) -->
+    <!-- Парящий трехслойный HUD вверху экрана -->
+    <div class="match3-header-container">
+      <!-- Кнопка закрытия парит отдельно слева -->
+      <button type="button" class="m3-floating-exit-btn" id="btnExitMatch3" title="Выйти (жизнь −1)" aria-label="Пауза / Выход">✕</button>
+
+      <!-- СЛОЙ 1: Базовый (Темное дерево/кожа, выпирает по краям) -->
+      <div class="m3-hud-base-plate">
+
+        <!-- СЛОЙ 2: Средний (Светло-бежевая прошитая кожа) -->
+        <div class="m3-hud-middle-plate">
+
+          <!-- СЛОЙ 3: Верхний (Серовато-бежевая вдавленная лунка целей) -->
+          <div class="m3-hud-goal-well" id="m3GoalBox">
+            <div class="m3-hud-goal-wrapper">
+              <span class="m3-hud-goal-icon" id="m3GoalIcon"></span>
+              <span class="m3-hud-goal-badge" id="m3GoalText"></span>
+            </div>
+          </div>
+
+          <!-- Вторая лунка целей (для dual-уровней, скрыта по умолчанию) -->
+          <div class="m3-hud-goal-well m3-hud-goal-well--2 hidden" id="m3GoalBox2">
+            <div class="m3-hud-goal-wrapper">
+              <span class="m3-hud-goal-icon" id="m3GoalIcon2"></span>
+              <span class="m3-hud-goal-badge" id="m3GoalText2"></span>
+            </div>
+          </div>
+
+          <!-- Блок ходов (Внутри Слой 2, правее целей) -->
+          <div class="m3-hud-moves-block" id="m3MovesBox" data-diff="normal" title="Ходы">
+            <div class="m3-moves-arrows-stack">
+              <span>▲</span>
+              <span>▼</span>
+            </div>
+            <span class="m3-moves-count" id="m3MovesText">20</span>
+          </div>
+
+        </div>
+
+        <!-- Блок уровня (На Слое 1, справа от Слой 2) -->
+        <div class="m3-hud-level-block">
+          <span class="m3-hud-level-num" id="m3LevelNum">1</span>
+          <span class="m3-hud-level-label">УРОВЕНЬ</span>
+        </div>
+
+      </div>
+    </div>
+
+    <div id="boardWrap">
+      <div id="board"></div>
+      <!-- Tutorial: soft mask + bubble + hand + arrow -->
+      <div id="m3Tutorial" class="m3-tutorial hidden" aria-hidden="true">
+        <div class="m3-tut-mask"></div>
+        <div class="m3-tut-spotlight hidden" id="m3TutSpotlight" aria-hidden="true"></div>
+        <div class="m3-tut-speech" id="m3TutSpeech">
+          <div class="m3-tut-avatar" id="m3TutAvatar" role="img" aria-label="Брак">
+            <img src="images/char_ava_Brak.webp" alt="" class="m3-tut-avatar-img" draggable="false">
+          </div>
+          <div class="m3-tut-bubble">
+            <div class="m3-tut-name hidden" id="m3TutName">Брак</div>
+            <div class="m3-tut-text" id="m3TutText"></div>
+          </div>
+        </div>
+        <div class="m3-tut-arrow hidden" id="m3TutArrow" aria-hidden="true">➤</div>
+        <div class="m3-tut-hand" id="m3TutHand" aria-hidden="true"><img src="images/hand.webp" alt="" class="tut-hand-img"></div>
+      </div>
+    </div>
+
+    <div class="booster-panel" id="m3BoosterPanel">
+      <button class="booster-btn" id="btnHammer">🔨 <span class="b-count" id="countHammer">3</span><span class="cost">(150 г)</span></button>
+      <button class="booster-btn" id="btnGlove">🖐 <span class="b-count" id="countGlove">3</span><span class="cost">(200 г)</span></button>
+      <button class="booster-btn" id="btnBroom">🧹 <span class="b-count" id="countBroom">3</span><span class="cost">(300 г)</span></button>
+      <button class="booster-btn" id="btnWeight">🥌 <span class="b-count" id="countWeight">3</span><span class="cost">(300 г)</span></button>
+      <button class="booster-btn" id="btnFan">🌪️ <span class="b-count" id="countFan">3</span><span class="cost">(100 г)</span></button>
+    </div>
+
+    <div class="match3-footer hidden" id="m3FooterTip" aria-hidden="true"></div>
+  </main>
+
+  <!-- ==================== ОВЕРЛЕЙ: ОКНО ДИАЛОГОВ (НОВЕЛЛА) ==================== -->
+  <div id="overlayDialogue" class="ui-overlay hidden">
+    <!-- Динамический задний фон локации -->
+    <div id="dialogueBg" class="dialogue-bg"></div>
+
+    <!-- Контейнер для отображения спрайтов персонажей -->
+    <div id="dialogueSpriteContainer" class="dialogue-sprite-container">
+      <img id="dialogueSprite" class="dialogue-sprite hidden" src="" alt="Персонаж">
+    </div>
+
+    <div class="dialogue-window" id="dialogueBox">
+      <!-- Уйти и вернуться позже: сцена не сгорает, её можно переиграть -->
+      <button type="button" class="dialogue-close-btn" id="dialogueClose" title="Уйти (вернуться можно будет здесь же)">×</button>
+      <div class="speaker-name" id="dialogueSpeaker"></div>
+      <div class="scene-title hidden" id="dialogueSceneTitle"></div>
+      <div class="dialogue-text-container">
+        <p class="dialogue-text" id="dialogueText">Текст реплики...</p>
+      </div>
+
+      <!-- Кнопки выбора ответов -->
+      <div class="choices-container hidden" id="dialogueChoices">
+        <!-- Наполняется динамически из JS -->
+      </div>
+
+      <div class="dialogue-hint" id="dialogueHint">Тап — дальше ▸</div>
+    </div>
+  </div>
+
+  <!-- ==================== ОВЕРЛЕЙ 1: ОКНО СПИСКА ЗАДАНИЙ ПО РЕМОНТУ ==================== -->
+  <!-- Плашка «Что с ним сделать?» для найденного предмета -->
+  <div id="overlayItemAction" class="ui-overlay hidden">
+    <div class="item-action-card">
+      <div class="item-action-art" id="itemActionArt"></div>
+      <div class="item-action-title" id="itemActionTitle">Предмет</div>
+      <p class="item-action-text" id="itemActionText">Что с ним сделать?</p>
+      <div class="item-action-buttons" id="itemActionButtons"></div>
+    </div>
+  </div>
+
+  <div id="overlayTasks" class="ui-overlay hidden">
+    <div class="ui-card">
+      <h2>Ремонт убежища</h2>
+      <div class="tasks-scroll-list" id="tasksListContainer">
+        <!-- Генерируется из JS -->
+      </div>
+      <button class="action-btn cancel-btn" id="btnCloseTasks">Назад</button>
+    </div>
+  </div>
+
+  <!-- ==================== ОВЕРЛЕЙ 2: PRE-LEVEL HOMESCAPES ==================== -->
+  <div id="overlayPreLevel" class="ui-overlay hidden">
+    <div class="pre-stage" id="preStage">
+      <!-- L1: боковые шторы -->
+      <div class="pre-curtains" aria-hidden="true">
+        <div class="pre-curtain pre-curtain-left"></div>
+        <div class="pre-curtain pre-curtain-right"></div>
+      </div>
+
+      <div class="pre-level-card-wrap">
+        <!-- L5: висящий ярлык наград (слева) -->
+        <div class="pre-reward-dangler" id="preRewardDangler" aria-hidden="false">
+          <span class="pre-dangler-ring" aria-hidden="true"></span>
+          <div class="pre-dangler-badge">
+            <span class="pre-dangler-coin" aria-hidden="true">🪙</span>
+            <span class="pre-dangler-amt" id="preDanglerCoins">100</span>
+            <span class="pre-dangler-star" aria-hidden="true">⭐</span>
+            <span class="pre-dangler-stars" id="preDanglerStars">+1</span>
+          </div>
+        </div>
+
+        <!-- L5: event bracket (справа, кот/акция) -->
+        <div class="pre-event-bracket hidden" id="preEventBracket" aria-hidden="true">
+          <span class="pre-event-rope" aria-hidden="true"></span>
+          <div class="pre-event-bubble">
+            <span class="pre-event-char" id="preEventChar">🐱</span>
+            <div class="pre-event-meta" id="preEventMeta"></div>
+          </div>
+        </div>
+
+        <!-- L3: главный планшет -->
+        <div class="pre-level-card diff-normal" id="preLevelCard">
+          <!-- L6: крестик поверх -->
+          <button type="button" class="pre-close-btn" id="btnCancelPreLevel" aria-label="Закрыть">×</button>
+
+          <section class="pre-campaign-briefing hidden" id="preCampaignBriefing" aria-labelledby="preLevelTitle">
+            <h2 id="preLevelTitle"></h2>
+            <p class="pre-campaign-meta" id="preCampaignMeta"></p>
+            <div class="pre-goals-row" id="preLevelGoalsRow"></div>
+            <p class="pre-campaign-hint" id="preCampaignHint"></p>
+          </section>
+
+          <!-- tip скрыт по ТЗ (не перегружаем UI) -->
+          <div class="pre-level-tip hidden" id="preLevelTip"></div>
+          <div class="pre-cat-gift hidden" id="preCatGift"></div>
+          <div class="pre-meta-row hidden" id="preMetaRow">
+            <div class="pre-moves-chip" id="preLevelMovesChip" title="Ходы">
+              <span class="pre-moves-icon">👟</span>
+              <span class="pre-moves-num" id="preLevelMovesNum">20</span>
+              <span class="pre-moves-word">ходов</span>
+            </div>
+          </div>
+
+          <!-- Select Boosters -->
+          <div class="pre-boosters-selection">
+            <div class="pre-booster-title" id="preBoosterTitle">Помощь:</div>
+            <div class="pre-boosters-row">
+              <button type="button" class="pre-booster-btn" id="preBtnRainbow" data-type="rainbow" aria-label="Радуга">
+                <span class="b-orb" aria-hidden="true"></span>
+                <span class="b-icon">🪩</span>
+                <span class="b-lock" aria-hidden="true">🔒</span>
+                <span class="b-tag" id="labelRainbow">0</span>
+              </button>
+              <button type="button" class="pre-booster-btn" id="preBtnCombo" data-type="combo" aria-label="Комбо">
+                <span class="b-orb" aria-hidden="true"></span>
+                <span class="b-icon">🚀</span>
+                <span class="b-lock" aria-hidden="true">🔒</span>
+                <span class="b-tag" id="labelCombo">0</span>
+              </button>
+              <button type="button" class="pre-booster-btn" id="preBtnDoublePlanes" data-type="doublePlanes" aria-label="Самолётики">
+                <span class="b-orb" aria-hidden="true"></span>
+                <span class="b-icon">✈️</span>
+                <span class="b-lock" aria-hidden="true">🔒</span>
+                <span class="b-tag" id="labelDoublePlanes">0</span>
+              </button>
+            </div>
+            <div class="pre-boost-hint hidden" id="preBoostHint">Помощь откроется по ходу игры</div>
+          </div>
+
+          <!-- L4: награды (золотая плашка) — дубль звёзд/монет -->
+          <div class="pre-level-rewards">
+            <div class="reward-shelf">
+              <div class="reward-row">
+                <span class="reward-pill" id="preRewardStars"><span class="rp-icon rp-star">⭐</span><span class="rp-val">+1</span></span>
+                <span class="reward-pill" id="preRewardCoins"><span class="rp-icon rp-coin">🪙</span><span class="rp-val">+100</span></span>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="action-btn start-btn pre-play-btn" id="btnStartMatch3">
+            <span class="pre-play-label">Начать</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран загрузки: только жалюзи, без карточки и «Loading…» -->
+  <div id="m3LoadingCurtain" class="m3-loading-curtain hidden" aria-hidden="true">
+    <div class="blinds-container" id="m3BlindsContainer" aria-hidden="true"></div>
+  </div>
+
+  <!-- ==================== ОВЕРЛЕЙ 5: РЕЗУЛЬТАТЫ УРОВНЯ ==================== -->
+  <div id="overlayResults" class="ui-overlay hidden">
+    <div class="ui-card">
+      <h2 id="resultsTitle">Вылазка успешна!</h2>
+      <div class="results-content" id="resultsText">
+        Вы получили: ⭐ +1 и 🪙 +120 г
+      </div>
+      <button class="action-btn next-btn" id="btnResultsClose">Продолжить</button>
+    </div>
+  </div>
+
+  <!-- ==================== ОВЕРЛЕЙ: ЖИЗНИ ==================== -->
+  <div id="overlayLives" class="ui-overlay hidden">
+    <div class="ui-card lives-card">
+      <h2>Жизни</h2>
+      <p class="lives-lead" id="livesLeadText">Жизни — попытки прохождения уровней.</p>
+      <p class="lives-status" id="livesStatusText">5 / 5</p>
+      <p class="lives-regen" id="livesRegenText"></p>
+      <div class="lives-actions">
+        <button type="button" class="action-btn next-btn" id="btnAskFriendLife">
+          👥 Бесплатно у сокомандников
+        </button>
+        <button type="button" class="action-btn oom-buy" id="btnRefillLives">
+          🪙 Восстановить все · <span id="livesRefillCost">900 г</span>
+        </button>
+        <button type="button" class="action-btn cancel-btn" id="btnCloseLives">Закрыть</button>
+      </div>
+      <p class="oom-hint" id="livesHint">1 ❤️ = 30 мин · бесплатно у команды · или за серебро</p>
+    </div>
+  </div>
+
+  <!-- ==================== ОВЕРЛЕЙ: КОНЧИЛИСЬ ХОДЫ (с 5-го уровня) ==================== -->
+  <div id="overlayOutOfMoves" class="ui-overlay hidden">
+    <div class="ui-card out-of-moves-card">
+      <h2>Ходы закончились!</h2>
+      <p class="oom-lead">Непростое решение: купить ходы за серебро или сдать уровень (жизнь −1).</p>
+      <div class="oom-options">
+        <button type="button" class="action-btn oom-buy" id="btnBuyMoves">
+          🪙 +5 ходов · <span id="oomBuyCost">900 г</span>
+        </button>
+        <button type="button" class="action-btn cancel-btn oom-lose" id="btnLoseLifeMoves">
+          ❤️ Сдаться · жизнь −1
+        </button>
+      </div>
+      <p class="oom-hint" id="oomCashHint">У вас: —</p>
+    </div>
+  </div>
+
+  <!-- ==================== ОБУЧЕНИЕ ПЕРЕД ПЕРВОЙ ГЛАВОЙ ==================== -->
+  <div id="overlayIntro" class="ui-overlay intro-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="ui-card intro-card">
+      <span class="intro-counter" id="introCounter">1 / 3</span>
+      <span class="intro-icon" id="introIcon" aria-hidden="true">📖</span>
+      <h2 id="introTitle">Это история</h2>
+      <p class="intro-text" id="introText"></p>
+      <div class="intro-swipe" id="introSwipe" aria-hidden="true">
+        <span class="intro-swipe-arrow">❮</span>
+        <span class="intro-hand">👆</span>
+        <span class="intro-swipe-arrow">❯</span>
+      </div>
+      <div class="intro-dots" id="introDots" aria-hidden="true"></div>
+      <button type="button" class="action-btn intro-next" id="introNext">Дальше</button>
+      <button type="button" class="intro-skip" id="introSkip">Пропустить обучение</button>
+    </div>
+  </div>
+
+  <!-- ==================== ЭКРАН: ИНВЕНТАРЬ (РЮКЗАК) ==================== -->
+  <div id="inventoryScreen" class="ui-overlay inv-screen hidden" role="dialog" aria-modal="true" aria-labelledby="invScreenTitle">
+    <div class="ui-card inv-screen-card">
+      <div class="inv-screen-head">
+        <div>
+          <h2 id="invScreenTitle">Рюкзак</h2>
+          <p class="inv-screen-sub" id="invScreenCount">пусто</p>
+        </div>
+        <button type="button" class="inv-screen-close" id="btnCloseInventory" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="inv-screen-tools">
+        <input type="search" id="invSearch" class="inv-search" placeholder="Поиск по названию…" autocomplete="off" aria-label="Поиск по названию">
+        <div class="inv-chip-row" id="invFilterChips"></div>
+      </div>
+      <div class="inv-screen-grid" id="inventoryGrid"></div>
+      <p class="inv-screen-empty hidden" id="inventoryEmpty">Пока пусто. Обыщи комнаты — 🔍 в углу экрана.</p>
+    </div>
+  </div>
+
+  <!-- ==================== ПЛАНШЕТ ДОМА ==================== -->
+  <div id="overlayHouseTablet" class="ui-overlay hidden">
+    <div class="ui-card house-tablet-card">
+      <h2>🏠 Ремонт дома</h2>
+      <p class="house-tablet-stars" id="houseTabletStars">⭐ 0</p>
+      <p class="house-tablet-summary" id="houseTabletSummary">Комнаты: 0 / 8</p>
+      <p class="house-tablet-lead">Любой этап можно оплатить одной из трёх форм: звёздами ⭐, серебром 🪙 (1★ = 120с) или комплектом материалов 🔩. Списывается только выбранная форма. Все этапы ✅ — комната готова, откроется следующая.</p>
+      <div class="house-tablet-list" id="houseTabletList"></div>
+      <button type="button" class="action-btn cancel-btn" id="btnCloseHouseTablet">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- ==================== СКРИПТЫ ==================== -->
+  <!-- Облачный сейв в Telegram (до state.js: успевает подтянуть прогресс) -->
+  <script>
+    (function () {
+      var KEY = 'poacher_menu_note_hidden';
+      var note = document.getElementById('menuNote');
+      var close = document.getElementById('menuNoteClose');
+      if (!note || !close) return;
+      try { if (localStorage.getItem(KEY) === '1') note.classList.add('hidden'); } catch (e) {}
+      close.addEventListener('click', function () {
+        note.classList.add('hidden');
+        try { localStorage.setItem(KEY, '1'); } catch (e) {}
+      });
+    })();
+  </script>
+  <script src="tg_save.js?v=8"></script>
+  <script src="state.js?v=59"></script>
+  <script src="house.js?v=5"></script>
+  <script src="levels.js?v=115"></script>
+  <script src="editor/level_edits.js?v=1"></script>
+  <script src="editor/world_edits.js?v=1"></script>
+  <script src="editor/diary_edits.js?v=1"></script>
+  <script src="editor/item_edits.js?v=1"></script>
+  <script src="elements.js?v=6"></script>
+  <script src="world.js?v=25"></script>
+  <script src="items.js?v=11"></script>
+  <script src="item_actions.js?v=4"></script>
+  <script src="meta.js?v=82"></script>
+  <script src="map.js?v=7"></script>
+  <script src="story_mods.js?v=13"></script>
+  <script src="design_data.js?v=3"></script>
+  <script src="design_pack.js?v=3"></script>
+  <script src="safe_orders.js?v=2"></script>
+  <script src="trade.js?v=7"></script>
+  <script src="supplies_plan.js?v=3"></script>
+  <script src="supplies.js?v=6"></script>
+  <script src="hatch_event.js?v=6"></script>
+  <script src="cutscenes.js?v=4"></script>
+  <script src="diary_book.js?v=2"></script>
+  <script src="people.js?v=4"></script>
+  <script src="minigames.js?v=11"></script>
+  <script src="quests.js?v=6"></script>
+  <script src="story_memory.js?v=6"></script>
+  <script src="story_expansion.js?v=2"></script>
+  <script src="editor/story_edits.js?v=1"></script>
+  <script src="endings_gallery.js?v=2"></script>
+  <script src="self_checks.js?v=3"></script>
+  <script src="promises.js?v=3"></script>
+  <script src="novel.js?v=100"></script>
+  <script src="story_scenes.js?v=10"></script>
+  <script src="tutorial.js?v=3"></script>
+  <script src="menu.js?v=11"></script>
+  <script src="saves.js?v=6"></script>
+  <script src="feedback.js?v=1"></script>
+  <script src="analytics.js?v=1"></script>
+  <script src="match3.js?v=256"></script>
+  <script src="tg_app.js?v=8"></script>
+  <script src="perf.js?v=1"></script>
+</body>
+</html>

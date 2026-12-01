@@ -1,0 +1,556 @@
+/* ==========================================================================
+   МАТЧ-3: новая плашка HUD, панель супербустеров, салатовое нажатие кнопок
+   Слой поверх style.css и ui_skin.css. Поле #board и фишки не затрагиваются.
+   ========================================================================== */
+
+/* --- 1. Плашка HUD: тёмная зелёная кожа + латунь + костяная вставка ------ */
+
+html body .m3-hud-base-plate {
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #2f3d33 0%, #22302a 52%, #17211c 100%) !important;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+  background-repeat: no-repeat !important;
+  background-color: #22302a !important;
+  border: 1px solid rgba(195, 170, 117, 0.55) !important;
+  border-radius: 16px !important;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+html body .m3-hud-middle-plate {
+  background-image: linear-gradient(180deg, #eaead9 0%, #dcdcc4 55%, #c9cbad 100%) !important;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+  background-repeat: no-repeat !important;
+  background-color: #dfe2c8 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow:
+    0 0 0 1px rgba(52, 68, 48, 0.55),
+    0 0 0 2px rgba(195, 170, 117, 0.35),
+    inset 0 2px 4px rgba(255, 255, 255, 0.7),
+    inset 0 -2px 5px rgba(70, 85, 60, 0.22) !important;
+}
+
+/* Лунки целей — вдавленные зелёные слоты с латунной кромкой */
+html body .m3-hud-goal-well {
+  background-image: linear-gradient(180deg, #263631 0%, #17211c 100%) !important;
+  background-size: 100% 100% !important;
+  background-color: #1b2621 !important;
+  border-radius: 9px !important;
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1.5px rgba(195, 170, 117, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+html body .m3-hud-goal-badge {
+  color: #f4ecd6 !important;
+  text-shadow:
+    -1.5px -1.5px 0 #10160f,
+     1.5px -1.5px 0 #10160f,
+    -1.5px  1.5px 0 #10160f,
+     1.5px  1.5px 0 #10160f,
+     0 2px 3px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Ходы — латунная пилюля справа */
+html body .m3-hud-moves-block {
+  padding: 4px 11px 4px 9px !important;
+  border-radius: 999px !important;
+  background-image: linear-gradient(180deg, #dfc794 0%, #c3aa75 48%, #a18450 100%) !important;
+  background-size: 100% 100% !important;
+  background-color: #c3aa75 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 4px rgba(90, 70, 35, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+
+html body .m3-moves-arrows-stack {
+  color: #3b3524 !important;
+  text-shadow: none !important;
+}
+
+html body .m3-moves-count {
+  color: #232d1c !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+html body .m3-hud-moves-block.moves-low .m3-moves-count {
+  color: #cf8f2c !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Уровень — отдельная латунная табличка */
+html body .m3-hud-level-block {
+  background-image: linear-gradient(180deg, rgba(195, 170, 117, 0.2) 0%, rgba(18, 26, 21, 0.45) 100%) !important;
+  background-size: 100% 100% !important;
+  border: 1px solid rgba(195, 170, 117, 0.5) !important;
+  border-radius: 12px !important;
+  padding: 6px 12px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+html body .m3-hud-level-num {
+  color: #f0e7cf !important;
+  font-weight: 700 !important;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.5) !important;
+}
+
+html body .m3-hud-level-label {
+  color: rgba(195, 170, 117, 0.85) !important;
+  text-shadow: none !important;
+}
+
+/* --- 2. Панель супербустеров: тёмный лоток + костяные сферы ------------- */
+
+html body .booster-panel,
+html body body.m3-l1-no-boosters #m3BoosterPanel {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, #2a3830 0%, #1d2822 58%, #141c18 100%) !important;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+  background-repeat: no-repeat !important;
+  background-color: #1d2822 !important;
+  background-blend-mode: normal !important;
+  border: 1px solid rgba(195, 170, 117, 0.5) !important;
+  border-radius: 16px !important;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+html body .booster-btn {
+  background-image: radial-gradient(circle at 34% 26%,
+    #f4f8e6 0%, #dfe8c9 30%, #bccb9e 62%, #93a576 88%, #74875c 100%) !important;
+  background-size: 100% 100% !important;
+  background-color: #bccb9e !important;
+  border: 3px solid #b39b62 !important;
+  border-radius: 50% !important;
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(20, 28, 22, 0.8),
+    inset 0 2px 6px rgba(255, 255, 255, 0.65),
+    inset 0 -3px 7px rgba(60, 75, 45, 0.35) !important;
+  filter: none !important;
+  transition: transform 0.09s ease, box-shadow 0.12s ease !important;
+}
+
+html body .booster-btn:active {
+  transform: translateY(1px) scale(0.96) !important;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    inset 0 3px 8px rgba(60, 75, 45, 0.4) !important;
+}
+
+/* Выбранный супербустер — салатовое свечение */
+html body .booster-btn.active {
+  background-image: radial-gradient(circle at 34% 26%,
+    #f7ffe8 0%, #d9f4b1 34%, #b7e08c 66%, #8cc457 100%) !important;
+  border-color: #9fd06c !important;
+  box-shadow:
+    0 0 0 2px rgba(160, 215, 110, 0.75),
+    0 0 18px rgba(150, 205, 100, 0.55),
+    0 4px 10px rgba(0, 0, 0, 0.4),
+    inset 0 2px 6px rgba(255, 255, 255, 0.7) !important;
+}
+
+html body .booster-btn .b-count {
+  background-image: radial-gradient(circle at 38% 28%, #4c5f47 0%, #33452f 55%, #1b2918 100%) !important;
+  background-color: #33452f !important;
+  border: 2px solid #c3aa75 !important;
+  color: #f4eeda !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.25) !important;
+}
+
+html body .booster-btn .cost {
+  background-image: linear-gradient(180deg, #dcc794 0%, #c3aa75 60%, #a48a55 100%) !important;
+  background-color: #c3aa75 !important;
+  border: 1px solid #6f5c33 !important;
+  border-radius: 3px !important;
+  color: #2b2a18 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+/* --- 3. Нажатие кнопок — салатовое вместо красного ---------------------- */
+
+html body .menu-btn:active,
+html body .action-btn:active,
+html body .start-btn:active,
+html body .next-btn:active,
+html body .hunt-here-btn:active {
+  background-image: linear-gradient(180deg, #e6f9c8 0%, #c4ea96 52%, #9ed06c 100%) !important;
+  background-size: 100% 100% !important;
+  background-color: #c4ea96 !important;
+  border-color: #7fa84c !important;
+  color: #24311b !important;
+  text-shadow: none !important;
+  filter: none !important;
+  box-shadow:
+    0 0 0 2px rgba(150, 205, 100, 0.55),
+    0 5px 12px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Нижняя навигация в убежище: салатовая подложка + тёмный медальон под иконку */
+html body #screenHideout .nav-with-play .menu-btn.story-btn:active {
+  background-image:
+    url('assets/ui/img/icons/icon_journal.webp'),
+    radial-gradient(circle at 50% 50%, rgba(34, 48, 26, 0.6) 0 15px, rgba(34, 48, 26, 0) 16px),
+    linear-gradient(180deg, #e6f9c8 0%, #c4ea96 52%, #9ed06c 100%) !important;
+}
+
+html body #screenHideout .nav-with-play .menu-btn.inv-btn:active {
+  background-image:
+    url('assets/ui/img/icons/icon_inventory.webp'),
+    radial-gradient(circle at 50% 50%, rgba(34, 48, 26, 0.6) 0 15px, rgba(34, 48, 26, 0) 16px),
+    linear-gradient(180deg, #e6f9c8 0%, #c4ea96 52%, #9ed06c 100%) !important;
+}
+
+html body #screenHideout .nav-with-play .menu-btn.hunt-btn:active {
+  background-image:
+    url('assets/ui/img/icons/icon_map.webp'),
+    radial-gradient(circle at 50% 50%, rgba(34, 48, 26, 0.6) 0 15px, rgba(34, 48, 26, 0) 16px),
+    linear-gradient(180deg, #e6f9c8 0%, #c4ea96 52%, #9ed06c 100%) !important;
+}
+
+html body #screenHideout .nav-with-play .menu-btn.story-btn:active,
+html body #screenHideout .nav-with-play .menu-btn.inv-btn:active,
+html body #screenHideout .nav-with-play .menu-btn.hunt-btn:active {
+  background-color: #c4ea96 !important;
+  background-size: 24px 24px, 32px 32px, 100% 100% !important;
+  background-position: center, center, center !important;
+  background-repeat: no-repeat, no-repeat, no-repeat !important;
+  border-color: #7fa84c !important;
+  color: #24311b !important;
+  text-shadow: none !important;
+  box-shadow:
+    0 0 0 2px rgba(150, 205, 100, 0.6),
+    0 0 14px rgba(160, 215, 110, 0.45),
+    0 4px 10px rgba(0, 0, 0, 0.4) !important;
+  filter: none !important;
+  transform: translateY(1px) scale(1.04) !important;
+}
+
+/* Центральная «Играть» в убежище */
+html body #screenHideout .nav-with-play .menu-btn.play-btn:active {
+  background:
+    url('assets/ui/img/icons/icon_play.webp') center / 26px 26px no-repeat,
+    radial-gradient(circle at 50% 50%, rgba(34, 48, 26, 0.55) 0 17px, rgba(34, 48, 26, 0) 18px) center / 38px 38px no-repeat,
+    linear-gradient(180deg, #e6f9c8 0%, #c4ea96 52%, #9ed06c 100%) !important;
+  border-color: #7fa84c !important;
+  box-shadow:
+    0 0 0 2px rgba(150, 205, 100, 0.6),
+    0 0 18px rgba(150, 205, 100, 0.5),
+    0 6px 14px rgba(0, 0, 0, 0.4) !important;
+  filter: none !important;
+  transform: translateY(1px) scale(1.06) !important;
+}
+
+/* Экран меню: «Играть», «Сохранения», «Настройки» — зелёная подсветка лица кнопки */
+html body #screenMenu .menu-play-btn:active,
+html body #screenMenu .menu-secondary-btn:active {
+  box-shadow:
+    inset 0 0 0 999px rgba(198, 240, 158, 0.55),
+    0 0 0 2px rgba(150, 205, 100, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.4) !important;
+  transform: translateY(1px) !important;
+}
+
+/* Кнопка «Играть» на экране перед уровнем */
+html body .pre-play-btn:active {
+  box-shadow:
+    0 0 0 2px rgba(150, 200, 100, 0.5),
+    0 4px 10px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 999px rgba(198, 240, 158, 0.5) !important;
+  filter: none !important;
+}
+
+/* --- 4. Красные акценты матч-3 → зелёно-латунная палитра ---------------- */
+
+/* Крестик выхода: было «красное яблоко» — стало латунное кольцо с зелёной серединой */
+html body .m3-floating-exit-btn {
+  background:
+    radial-gradient(circle at 35% 25%, #55694c 0%, #3d5140 45%, #27362b 78%, #1a241d 100%) !important;
+  border: 2px solid #c3aa75 !important;
+  color: #f0e7cf !important;
+  box-shadow:
+    0 0 0 1px rgba(20, 28, 22, 0.9),
+    0 3px 9px rgba(0, 0, 0, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.18) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+html body .m3-floating-exit-btn:hover {
+  border-color: #e0cb9a !important;
+  background:
+    radial-gradient(circle at 35% 25%, #64795a 0%, #475c49 45%, #2c3d30 78%, #1d2a21 100%) !important;
+}
+html body .m3-floating-exit-btn:active {
+  transform: scale(0.92) !important;
+  box-shadow:
+    0 0 0 1px rgba(20, 28, 22, 0.9),
+    0 2px 5px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Мало ходов: предупреждение янтарное, без красного */
+html body .m3-hud-moves-block.moves-low .m3-moves-count {
+  color: #cf8f2c !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+/* Имя говорящего в подсказке туториала */
+html body .m3-tut-name {
+  color: #c3aa75 !important;
+}
+
+/* Крестик на экране перед уровнем */
+html body .pre-close-btn {
+  background:
+    radial-gradient(circle at 35% 25%, #55694c 0%, #3d5140 45%, #27362b 78%, #1a241d 100%) !important;
+  border: 2px solid #c3aa75 !important;
+  color: #f0e7cf !important;
+  box-shadow:
+    0 0 0 1px rgba(20, 28, 22, 0.9),
+    0 3px 9px rgba(0, 0, 0, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.18) !important;
+}
+
+/* Лунки целей на предуровне — латунная кромка вместо кровавой */
+html body .pre-goal-well {
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1.5px rgba(195, 170, 117, 0.55),
+    0 0 0 1px #4a4a4a !important;
+}
+
+/* Большая «Играть» перед уровнем: было красное железо — стало зелёное с латунью */
+html body .pre-level-card .pre-play-btn,
+html body .pre-level-card .start-btn {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
+    linear-gradient(180deg, #5b7a48 0%, #3f5934 52%, #2a3d24 100%) !important;
+  background-color: #3f5934 !important;
+  border: 2px solid #c3aa75 !important;
+  color: #f2ead4 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+  box-shadow:
+    0 0 0 1px rgba(20, 28, 22, 0.8),
+    0 6px 14px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Заголовок «Уровень N»: тёплая латунь вместо кровавой обводки */
+html body .pre-level-card > h2,
+html body .pre-level-header h2,
+html body #preLevelTitle {
+  color: #e6d3a3 !important;
+  -webkit-text-stroke: 1px rgba(20, 28, 22, 0.9) !important;
+  text-shadow: 0 2px 0 #1b2a1e, 0 3px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+
+/* --- 5. Фон экрана «три в ряд» вместо черноты --------------------------- */
+html body #screenMatch3 {
+  background-color: #0e1613 !important;
+  background-image:
+    linear-gradient(180deg, rgba(9, 14, 11, 0.24) 0%, rgba(9, 14, 11, 0) 45%, rgba(8, 12, 10, 0.42) 100%),
+    url('assets/ui/img/art/m3_background.webp?v=6') !important;
+  background-size: 100% 100%, cover !important;
+  background-position: center, center 32% !important;
+  background-repeat: no-repeat, no-repeat !important;
+}
+
+/* Поле и подложка бустеров остаются как были — только лёгкая тень, чтобы читались на фото */
+html body #screenMatch3 #boardWrap {
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
+}
+
+html body #screenMatch3 {
+  box-shadow: inset 0 0 120px 30px rgba(6, 10, 8, 0.5) !important;
+}
+
+/* Рамки поля: тёмная плита была сплошной «чернотой» — делаем её полупрозрачной,
+   чтобы сквозь неё читался фон, а ржавую кромку меняем на латунь */
+html body #boardWrap::before {
+  background: linear-gradient(145deg, rgba(24, 34, 27, 0.34) 0%, rgba(12, 18, 14, 0.46) 100%) !important;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 2px rgba(195, 170, 117, 0.34),
+    inset 0 1px 3px rgba(255, 255, 255, 0.1),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+html body #boardWrap::after {
+  background: linear-gradient(155deg, rgba(20, 29, 23, 0.26) 0%, rgba(9, 14, 11, 0.4) 100%) !important;
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(195, 170, 117, 0.22),
+    inset 0 2px 4px rgba(255, 255, 255, 0.06),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* --- 6. Overlays of results / out-of-moves: same backdrop, green-brass palette -- */
+html body #overlayResults.ui-overlay,
+html body #overlayOutOfMoves.ui-overlay {
+  background-color: #0e1613 !important;
+  background-image:
+    linear-gradient(180deg, rgba(9, 14, 11, 0.74) 0%, rgba(9, 14, 11, 0.5) 45%, rgba(8, 12, 10, 0.84) 100%),
+    url('assets/ui/img/art/m3_background.webp?v=6') !important;
+  background-size: 100% 100%, cover !important;
+  background-position: center, center 38% !important;
+  background-repeat: no-repeat, no-repeat !important;
+}
+
+html body #overlayResults .ui-card h2,
+html body #overlayOutOfMoves .ui-card h2 {
+  color: #e6d3a3 !important;
+  text-shadow: 0 1px 0 #1b2a1e !important;
+}
+
+html body .ui-overlay.overlay-win .ui-card {
+  box-shadow:
+    0 0 0 1px rgba(195, 170, 117, 0.5),
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    0 0 46px rgba(150, 190, 120, 0.16) !important;
+}
+
+html body .ui-overlay.overlay-lose .ui-card {
+  box-shadow:
+    0 0 0 1px rgba(150, 138, 110, 0.35),
+    0 24px 60px rgba(0, 0, 0, 0.66) !important;
+}
+
+html body .ui-overlay.overlay-lose .ui-card h2 {
+  color: #cfc3a0 !important;
+}
+
+html body .results-total {
+  color: #e6d3a3 !important;
+}
+
+html body .results-line.results-safe {
+  color: #cfd9a8 !important;
+}
+
+html body .results-line.results-challenge {
+  color: #dfc98f !important;
+}
+
+/* --- 7. Overlay cards: dark green body instead of the paper sheet ------------ */
+html body #overlayResults.ui-overlay .ui-card,
+html body #overlayOutOfMoves.ui-overlay .ui-card {
+  background-color: #16201a !important;
+  background-image:
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 62%),
+    linear-gradient(180deg, #1d2721 0%, #121a15 100%) !important;
+  background-size: 100% 100%, 100% 100% !important;
+  background-position: center, center !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-blend-mode: normal, normal !important;
+  border: 1.5px solid rgba(195, 170, 117, 0.55) !important;
+  border-image: none !important;
+  border-radius: 12px !important;
+  box-shadow: 0 0 0 1px rgba(12, 18, 14, 0.9), 0 22px 50px rgba(0, 0, 0, 0.6) !important;
+  color: #e9e1cc !important;
+}
+
+html body #overlayResults.ui-overlay .ui-card h2,
+html body #overlayOutOfMoves.ui-overlay .ui-card h2 {
+  color: #e6d3a3 !important;
+  text-shadow: 0 1px 0 #1b2a1e !important;
+}
+
+html body #overlayResults .results-win-block,
+html body #overlayResults .results-content {
+  color: #ded4bd !important;
+}
+
+html body #overlayResults .results-win-block {
+  border-color: rgba(195, 170, 117, 0.3) !important;
+}
+
+html body #overlayResults .results-line {
+  color: #cfc7ae !important;
+}
+
+html body #overlayResults .results-line b,
+html body #overlayResults .results-total b {
+  color: #e9d7a6 !important;
+}
+
+html body #overlayOutOfMoves .oom-lead,
+html body #overlayOutOfMoves .oom-hint {
+  color: #c8d0bb !important;
+  opacity: 1 !important;
+}
+
+/* Карточка задачи для уровней кампании. */
+.pre-campaign-briefing {
+  padding: 15px 8px 8px;
+  color: var(--pre-ink);
+}
+html body .pre-campaign-briefing #preLevelTitle {
+  color: var(--pre-ink) !important;
+  font-family: var(--rubik) !important;
+  font-size: clamp(16px, 4.4vw, 23px);
+  line-height: 1.15;
+  letter-spacing: 0.025em !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+  -webkit-text-stroke: 0 !important;
+  margin: 0 20px 5px;
+}
+.pre-campaign-meta {
+  margin: 0 0 9px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.pre-campaign-briefing .pre-goals-row {
+  gap: 8px;
+  min-height: 0;
+}
+.pre-campaign-briefing .pre-goal-chip {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 5px;
+  justify-items: center;
+  align-items: center;
+  min-width: 68px;
+  padding: 5px 9px;
+  border: 1px solid rgba(53, 47, 35, 0.36);
+  border-radius: 4px;
+  background: rgba(255, 251, 235, 0.5);
+}
+.pre-campaign-briefing .pre-goal-icon {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 25px;
+  font-size: 18px;
+}
+.pre-campaign-briefing .pre-goal-icon img {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+}
+.pre-campaign-briefing .pre-goal-num { font-size: 20px; }
+.pre-campaign-goal-label {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-weight: 800;
+}
+.pre-campaign-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+}

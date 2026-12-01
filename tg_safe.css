@@ -1,0 +1,90 @@
+/* ============================================================
+   tg_safe.css — отступы под системные элементы Telegram
+   Подключается ПОСЛЕ всех остальных стилей: в fullscreen верхняя
+   часть экрана уходит под часы / Dynamic Island, и это надо отбить.
+   Значения --tg-safe-top / --tg-safe-bottom ставит tg_app.js.
+   Всё через !important, иначе скины (ui_skin, m3_skin) перебивают.
+   ============================================================ */
+
+html.tg-app {
+  --tg-safe-top: 0px;
+  --tg-safe-bottom: 0px;
+}
+
+/* Лобби-HUD: в потоке, поэтому сдвигаем отступом сверху */
+html.tg-app .global-hud {
+  margin-top: var(--tg-safe-top) !important;
+}
+
+/* Игровой экран три-в-ряд: он на всю высоту, отбиваем изнутри */
+html.tg-app #screenMatch3 {
+  padding-top: var(--tg-safe-top) !important;
+}
+
+/* Верхняя плашка уровня перед партией */
+html.tg-app .prelevel-wrap,
+html.tg-app .prelevel-screen {
+  padding-top: var(--tg-safe-top) !important;
+  box-sizing: border-box !important;
+}
+
+/* Страховка: тост живёт на bottom:25%, top должен остаться auto */
+html.tg-app .toast-notification {
+  top: auto !important;
+  height: auto !important;
+  max-height: 40vh !important;
+}
+
+/* Тост трогать нельзя: у него bottom: 25% и нет height — добавление top
+   растягивает его на весь экран (было в деплое deploy-safe-area-31). */
+
+/* Диалоги и оверлеи: нижние кнопки не под системной полосой */
+html.tg-app #overlayDialogue .dialogue-choices,
+html.tg-app .modal-actions {
+  padding-bottom: calc(var(--tg-safe-bottom) + 8px) !important;
+}
+
+/* ============================================================
+   Производительность в WebView Telegram (особенно iOS):
+   will-change у каждой фишки создаёт отдельный GPU-слой на 80 клеток,
+   WebView захлёбывается и каскады дёргаются. Снимаем — анимации
+   на transform/opacity работают и без подсказки браузеру.
+   ============================================================ */
+html.tg-app .tile:not(.rainbow):not(.bomb):not(.plane):not(.rocket-row):not(.rocket-col) .tile-inner,
+html.tg-app .tile:not(.rainbow):not(.bomb):not(.plane):not(.rocket-row):not(.rocket-col),
+html.tg-app .cell {
+  will-change: auto !important;
+  backface-visibility: visible !important;
+}
+
+/* ============================================================
+   LIGHT RENDER для три-в-ряд в WebView.
+   Замер на iPhone: меню 30 fps, поле 13–25 fps с фризами до 700 мс.
+   Тени, светящиеся градиенты и фильтры на каждой фишке — это отдельная
+   растеризация на кадр. В Telegram-режиме их снимаем: картинка чуть
+   проще, зато ходы перестают дёргаться.
+   ============================================================ */
+/* :not(.rainbow) — супер-шар оставляем как есть: у него гифка, орбиты и свечение */
+html.tg-app #screenMatch3 .tile:not(.rainbow):not(.bomb):not(.plane):not(.rocket-row):not(.rocket-col) .tile-inner,
+html.tg-app #screenMatch3 .tile:not(.rainbow):not(.bomb):not(.plane):not(.rocket-row):not(.rocket-col) .tile-inner::before,
+html.tg-app #screenMatch3 .tile:not(.rainbow):not(.bomb):not(.plane):not(.rocket-row):not(.rocket-col),
+html.tg-app #screenMatch3 .cell {
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+html.tg-app #screenMatch3 .tile:not(.rainbow):not(.bomb):not(.plane):not(.rocket-row):not(.rocket-col) .tile-inner::before {
+  display: none !important; /* глянцевый блик: у обычных фишек убираем, у шара нет */
+}
+
+/* Свечения и «пыль» от взрывов: много мелких слоёв с фильтрами */
+html.tg-app #screenMatch3 .bomb-shockwave,
+html.tg-app #screenMatch3 .carpet-edge-ring,
+html.tg-app #screenMatch3 .m3-spark,
+html.tg-app #screenMatch3 .m3-dust,
+html.tg-app #screenMatch3 .m3-flash {
+  filter: none !important;
+  box-shadow: none !important;
+}
